@@ -95,6 +95,25 @@ describe('PulseWorks authentication, dashboard, and analytics APIs', () => {
     expect(invalid.status).toBe(400);
   });
 
+  test('sets cross-site secure auth cookies in production', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+
+    try {
+      const response = await request(app).post('/api/auth/register').send({
+        name: 'Taylor User',
+        email: 'taylor@example.com',
+        password: 'secure-pass-123'
+      });
+
+      expect(response.status).toBe(201);
+      expect(response.headers['set-cookie'][0]).toContain('SameSite=None');
+      expect(response.headers['set-cookie'][0]).toContain('Secure');
+    } finally {
+      process.env.NODE_ENV = previousNodeEnv;
+    }
+  });
+
   test('rejects duplicate registrations', async () => {
     users.set('taylor@example.com', { _id: userId, email: 'taylor@example.com' });
 

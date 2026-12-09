@@ -7,12 +7,19 @@ const auth = require('../middleware/auth');
 
 const router = express.Router();
 
+function tokenCookieOptions() {
+  const isProduction = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction
+  };
+}
+
 function setToken(res, id) {
   const token = jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '7d' });
   res.cookie('token', token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    ...tokenCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000
   });
 }
@@ -50,7 +57,7 @@ router.post('/login', async (req, res, next) => {
 });
 
 router.post('/logout', (_req, res) => {
-  res.clearCookie('token');
+  res.clearCookie('token', tokenCookieOptions());
   res.json({ message: 'Logged out' });
 });
 
